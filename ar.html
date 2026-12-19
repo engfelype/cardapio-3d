@@ -17,6 +17,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset
 header{background:var(--red);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;display:flex;align-items:center;gap:10px}
 header h1{font-size:20px}
 header .back{color:#fff;text-decoration:none;font-weight:700;background:rgba(255,255,255,.16);border-radius:999px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;margin-right:4px}
+header .back{white-space:nowrap;flex:none}
+@media(max-width:520px){header>span{display:none}}
 header span{opacity:.85;font-size:14px}
 .stage{background:var(--red);color:#fff;padding:0 18px 22px}
 model-viewer{width:100%;height:min(56vh,520px);--poster-color:transparent;background:radial-gradient(circle at 50% 60%,#d8432f,#c4291c 70%)}
@@ -28,6 +30,9 @@ model-viewer{width:100%;height:min(56vh,520px);--poster-color:transparent;backgr
 .info p{margin:10px 0 0;opacity:.92}
 .noar{display:none;margin-top:14px;background:rgba(0,0,0,.2);border-radius:16px;padding:12px 14px;gap:14px;align-items:center}
 .noar.show{display:flex}
+.andr{margin-top:14px;background:rgba(0,0,0,.2);border-radius:16px;padding:14px;display:grid;gap:10px}
+.andr[hidden]{display:none}.andr p{margin:0}.andr small{opacity:.9;font-size:14px;line-height:1.4}
+.sv{background:#fff;color:var(--ink);font-weight:700;padding:0 20px;justify-self:start}
 #qr{background:#fff;padding:6px;border-radius:8px;flex:none}
 #qr img,#qr canvas{display:block;width:96px;height:96px}
 ul{list-style:none;margin:0 auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:1000px}
@@ -41,7 +46,7 @@ ul b{font-size:16px}ul small{color:var(--mute)}
 <header><a class="back" href="index.html" id="back" aria-label="Voltar ao cardápio">‹ Cardápio</a><h1>Quintal Brasa</h1><span>Veja o prato no tamanho real</span></header>
 <section class="stage">
   <model-viewer id="mv" src="models/burger.glb" ios-src="models/burger.usdz" alt="Prato em 3D"
-    ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
+    ar ar-modes="scene-viewer webxr quick-look" ar-scale="fixed" ar-placement="floor"
     camera-controls auto-rotate shadow-intensity="1" shadow-softness=".8" exposure="1.05" touch-action="pan-y">
     <button slot="ar-button" class="ar">Ver na minha mesa</button>
   </model-viewer>
@@ -49,6 +54,11 @@ ul b{font-size:16px}ul small{color:var(--mute)}
     <h2 id="name"></h2>
     <span class="size" id="size"></span><span class="price" id="price"></span>
     <p id="desc"></p>
+    <div class="andr" id="andr" hidden>
+      <p id="andrMsg">Se a câmera não abrir com o botão acima, use este:</p>
+      <a class="btn sv" id="sv">Abrir câmera pelo Google</a>
+      <small>Precisa do Chrome e do app <b>Google Play Services para RA</b> (grátis na Play Store). Se você abriu o link pelo Instagram, Facebook ou outro app, toque nos três pontinhos e escolha <b>Abrir no Chrome</b>.</small>
+    </div>
     <div class="noar" id="noar"><div id="qr"></div><div>Este aparelho não abre AR. Aponte a câmera do celular para o código e toque em <b>Ver na minha mesa</b>: o prato aparece sobre a mesa no tamanho real.</div></div>
   </div>
 </section>
@@ -77,12 +87,17 @@ function show(i){
   $('name').textContent=d.name;$('size').textContent='Tamanho real: '+d.size;$('price').textContent=brl(d.price);$('desc').textContent=d.desc;
   $('list').innerHTML=D.map((x,j)=>`<li><button data-i="${j}" aria-current="${j===i}"><b>${x.name}</b><small>${x.size}</small></button></li>`).join('');
   if(location.hash.slice(1)!==d.id)history.replaceState(null,'','#'+d.id);
+  const abs=new URL(`models/${d.id}.glb`,location.href).href;
+  $('sv').href=`intent://arvr.google.com/scene-viewer/1.2?file=${encodeURIComponent(abs)}&mode=ar_only&resizable=false&title=${encodeURIComponent(d.name)}#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.google.ar.core')};end;`;
   if(window.QRCode){$('qr').innerHTML='';new QRCode($('qr'),{text:location.href,width:192,height:192})}
 }
 $('list').onclick=e=>{const b=e.target.closest('button[data-i]');if(b){show(+b.dataset.i);scrollTo({top:0,behavior:'smooth'})}};
 const fromHash=()=>{const i=D.findIndex(d=>d.id===location.hash.slice(1));show(i<0?0:i)};
 addEventListener('hashchange',fromHash);fromHash();
-mv.addEventListener('load',()=>{$('noar').classList.toggle('show',!mv.canActivateAR)});
+const UA=navigator.userAgent,android=/Android/i.test(UA),inApp=/; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp/i.test(UA);
+if(android){$('andr').hidden=false;if(inApp)$('andrMsg').innerHTML='<b>Você abriu pelo navegador de outro app, que não libera a câmera.</b> Abra no Chrome ou tente o botão abaixo:'}
+mv.addEventListener('load',()=>{$('noar').classList.toggle('show',!mv.canActivateAR&&!android)});
+mv.addEventListener('ar-status',e=>{if(e.detail.status==='failed'){$('andr').hidden=false;$('andrMsg').innerHTML='<b>A câmera não abriu por esse caminho.</b> Tente este:'}});
 }
 </script>
 </body>
