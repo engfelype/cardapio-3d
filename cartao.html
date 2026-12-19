@@ -81,7 +81,7 @@ const D=[
 ];
 const $=id=>document.getElementById(id);
 let cur=Math.max(0,D.findIndex(d=>d.id===location.hash.slice(1)));
-let scene,camera,renderer,src,ctx,root,holder,started=false,seen=false;
+let scene,camera,renderer,src,ctx,root,holder,started=false,seen=false,portrait=null;
 const cache={},loader=window.THREE&&THREE.GLTFLoader?new THREE.GLTFLoader():null;
 
 function showInfo(){
@@ -117,7 +117,8 @@ function start(){
   src=new THREEx.ArToolkitSource({sourceType:'webcam',sourceWidth:1280,sourceHeight:960,displayWidth:innerWidth,displayHeight:innerHeight});
   src.init(()=>{
     const setup=()=>{if(ctx||!src.domElement.videoWidth)return;
-      ctx=new THREEx.ArToolkitContext({cameraParametersUrl:'marcador/camera_para.dat',detectionMode:'mono',maxDetectionRate:30,canvasWidth:src.domElement.videoWidth,canvasHeight:src.domElement.videoHeight},{sourceWidth:src.domElement.videoWidth,sourceHeight:src.domElement.videoHeight});
+      const vw=src.domElement.videoWidth,vh=src.domElement.videoHeight;portrait=vh>vw;
+      ctx=new THREEx.ArToolkitContext({cameraParametersUrl:portrait?'marcador/camera_para_retrato.dat':'marcador/camera_para.dat',detectionMode:'mono',maxDetectionRate:30,canvasWidth:src.domElement.videoWidth,canvasHeight:src.domElement.videoHeight},{sourceWidth:src.domElement.videoWidth,sourceHeight:src.domElement.videoHeight});
       ctx.init(()=>{camera.projectionMatrix.copy(ctx.getProjectionMatrix());resize()});
       root=new THREE.Group();scene.add(root);
       new THREEx.ArMarkerControls(ctx,root,{type:'pattern',patternUrl:'marcador/quintal.patt',size:1,smooth:true,smoothCount:6,smoothTolerance:.01,smoothThreshold:2});
@@ -137,8 +138,11 @@ function start(){
   requestAnimationFrame(loop);
 }
 function resize(){
-  if(!src)return;src.onResizeElement();src.copyElementSizeTo(renderer.domElement);
-  if(ctx&&ctx.arController)src.copyElementSizeTo(ctx.arController.canvas);
+  if(!src)return;
+  const v=src.domElement;if(ctx&&portrait!==null&&v.videoWidth&&(v.videoHeight>v.videoWidth)!==portrait)return location.reload(); // girou o celular: recalibra
+  src.onResizeElement();const cs=renderer.domElement.style,vs=v.style;cs.position='fixed';cs.top=cs.left='0';cs.width=vs.width;cs.height=vs.height;cs.marginLeft=vs.marginLeft;cs.marginTop=vs.marginTop; // o AR.js força 4:3 em pé; aqui copiamos o vídeo como ele é
+  const w=parseFloat(renderer.domElement.style.width)||innerWidth,h=parseFloat(renderer.domElement.style.height)||innerHeight;renderer.setSize(w,h,false);
+
 }
 let lastSeen=0;
 function loop(t){
