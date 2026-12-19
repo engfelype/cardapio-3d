@@ -83,7 +83,7 @@ const D=[
 ];
 const $=id=>document.getElementById(id);
 let cur=Math.max(0,D.findIndex(d=>d.id===location.hash.slice(1)));
-let scene,camera,renderer,src,ctx,root,holder,started=false,seen=false,vdim='';
+let scene,camera,renderer,src,ctx,root,rootP,holder,started=false,seen=false,vdim='';
 // Calibração gerada no tamanho exato do vídeo deste celular (evita deformar quando a câmera é 16:9, 4:3, em pé ou deitada)
 function camParam(w,h){const f=0.9*Math.max(w,h),b=new ArrayBuffer(176),dv=new DataView(b);dv.setInt32(0,w);dv.setInt32(4,h);
   [f,0,w/2,0, 0,f,h/2,0, 0,0,1,0, 0,0,0,0,f,f,w/2,h/2,1].forEach((x,i)=>dv.setFloat64(8+i*8,x));return URL.createObjectURL(new Blob([b]))}
@@ -125,8 +125,9 @@ function start(){
       const vw=src.domElement.videoWidth,vh=src.domElement.videoHeight;vdim=vw+'x'+vh;
       ctx=new THREEx.ArToolkitContext({cameraParametersUrl:camParam(vw,vh),detectionMode:'mono',maxDetectionRate:30,canvasWidth:src.domElement.videoWidth,canvasHeight:src.domElement.videoHeight},{sourceWidth:src.domElement.videoWidth,sourceHeight:src.domElement.videoHeight});
       ctx.init(()=>{camera.projectionMatrix.copy(ctx.getProjectionMatrix());try{ctx.arController.setThresholdMode(2)}catch(e){} /* limite automático (Otsu): reconhece impressão cinza e qualquer luz */resize()});
-      root=new THREE.Group();scene.add(root);
-      new THREEx.ArMarkerControls(ctx,root,{type:'pattern',patternUrl:'marcador/quintal.patt',size:1,smooth:true,smoothCount:6,smoothTolerance:.01,smoothThreshold:2});
+      // minConfidence menor (padrão 0,6): reconhece o cartão inclinado e de mais longe
+      rootP=new THREE.Group();scene.add(rootP);new THREEx.ArMarkerControls(ctx,rootP,{size:1,smooth:true,smoothCount:6,smoothTolerance:.01,smoothThreshold:2,type:'pattern',patternUrl:'marcador/quintal.patt',minConfidence:.45});
+      root=new THREE.Group();root.matrixAutoUpdate=false;root.visible=false;scene.add(root);
       holder=new THREE.Group();holder.scale.setScalar(1/MARKER_M);root.add(holder);
       const sh=document.createElement('canvas');sh.width=sh.height=128;const c=sh.getContext('2d'),gr=c.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.45)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(0,0,128,128);
       const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sh),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.renderOrder=-1;root.add(shadow);root.userData.shadow=shadow;
@@ -157,6 +158,7 @@ function loop(t){
   if(!src||!src.ready||!ctx)return;
   ctx.update(src.domElement);
   if(root){
+    const m=rootP.visible?rootP:null;root.visible=!!m||(root.visible&&t-lastSeen<400);if(m)root.matrix.copy(m.matrix);
     const v=root.visible;
     if(v){lastSeen=t;if(!seen){seen=true;setStatus('Pronto! Gire o cartão para ver por todos os lados',true)}}
     else if(seen&&t-lastSeen>1200){seen=false;setStatus('Perdi o cartão de vista. Aponte de novo para o desenho')}
