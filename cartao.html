@@ -116,7 +116,7 @@ function start(){
   const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(.5,1,.3);scene.add(sun);
   src=new THREEx.ArToolkitSource({sourceType:'webcam',sourceWidth:1280,sourceHeight:960,displayWidth:innerWidth,displayHeight:innerHeight});
   src.init(()=>{
-    src.domElement.addEventListener('canplay',()=>{
+    const setup=()=>{if(ctx||!src.domElement.videoWidth)return;
       ctx=new THREEx.ArToolkitContext({cameraParametersUrl:'marcador/camera_para.dat',detectionMode:'mono',maxDetectionRate:30,canvasWidth:src.domElement.videoWidth,canvasHeight:src.domElement.videoHeight},{sourceWidth:src.domElement.videoWidth,sourceHeight:src.domElement.videoHeight});
       ctx.init(()=>{camera.projectionMatrix.copy(ctx.getProjectionMatrix());resize()});
       root=new THREE.Group();scene.add(root);
@@ -125,7 +125,11 @@ function start(){
       const sh=document.createElement('canvas');sh.width=sh.height=128;const c=sh.getContext('2d'),gr=c.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.45)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(0,0,128,128);
       const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sh),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.renderOrder=-1;root.add(shadow);root.userData.shadow=shadow;
       $('start').style.display='none';loadDish();resize();
-    },{once:true});
+    };
+    const v=src.domElement;['loadedmetadata','loadeddata','canplay','playing'].forEach(ev=>v.addEventListener(ev,setup));
+    v.setAttribute('playsinline','');v.muted=true;const pl=v.play&&v.play();if(pl&&pl.catch)pl.catch(()=>{});
+    setup();const tm=setInterval(()=>{if(ctx)return clearInterval(tm);setup()},300);
+    setTimeout(()=>{if(!ctx){clearInterval(tm);started=false;$('go').textContent='Abrir câmera';fail('A câmera foi liberada, mas não enviou imagem. Feche outros apps que usam a câmera e tente de novo.')}},10000);
   },err=>{started=false;$('go').textContent='Abrir câmera';
     const n=err&&err.name||'';
     fail(n==='NotAllowedError'?'<b>A câmera foi bloqueada.</b> Toque no cadeado ao lado do endereço, permita a <b>Câmera</b> e tente de novo.':n==='NotFoundError'?'Nenhuma câmera encontrada neste aparelho.':'Não foi possível abrir a câmera ('+(err&&err.message||n||'erro')+').')});
