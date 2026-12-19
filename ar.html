@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cardápio 3D · Tamanho real</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+<style>
+:root{--red:#c4291c;--yel:#ffc233;--ink:#1d1310;--card:#fff7f3;--line:#efe1da;--mute:#6d5a52}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,a.btn{font:inherit;cursor:pointer;min-height:48px;border-radius:999px;border:0;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{background:var(--red);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;display:flex;align-items:center;gap:10px}
+header h1{font-size:20px}
+header .back{color:#fff;text-decoration:none;font-weight:700;background:rgba(255,255,255,.16);border-radius:999px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;margin-right:4px}
+header span{opacity:.85;font-size:14px}
+.stage{background:var(--red);color:#fff;padding:0 18px 22px}
+model-viewer{width:100%;height:min(56vh,520px);--poster-color:transparent;background:radial-gradient(circle at 50% 60%,#d8432f,#c4291c 70%)}
+.ar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--yel);color:var(--ink);font-weight:700;padding:0 22px;font-size:17px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.info{max-width:760px;margin:0 auto}
+.info h2{font-size:clamp(30px,6vw,46px);margin-top:6px}
+.size{display:inline-block;margin-top:10px;background:rgba(0,0,0,.22);padding:6px 14px;border-radius:999px;font-weight:700}
+.price{font-family:"Archivo Black";color:var(--yel);font-size:26px;margin-left:10px;vertical-align:middle}
+.info p{margin:10px 0 0;opacity:.92}
+.noar{display:none;margin-top:14px;background:rgba(0,0,0,.2);border-radius:16px;padding:12px 14px;gap:14px;align-items:center}
+.noar.show{display:flex}
+#qr{background:#fff;padding:6px;border-radius:8px;flex:none}
+#qr img,#qr canvas{display:block;width:96px;height:96px}
+ul{list-style:none;margin:0 auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:1000px}
+ul button{width:100%;flex-direction:column;align-items:flex-start;border-radius:16px;background:var(--card);border:2px solid transparent;padding:12px 14px;text-align:left;color:var(--ink)}
+ul button[aria-current=true]{border-color:var(--red)}
+ul b{font-size:16px}ul small{color:var(--mute)}
+.tip{max-width:1000px;margin:0 auto;padding:0 18px 28px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header><a class="back" href="index.html" id="back" aria-label="Voltar ao cardápio">‹ Cardápio</a><h1>Quintal Brasa</h1><span>Veja o prato no tamanho real</span></header>
+<section class="stage">
+  <model-viewer id="mv" src="models/burger.glb" ios-src="models/burger.usdz" alt="Prato em 3D"
+    ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
+    camera-controls auto-rotate shadow-intensity="1" shadow-softness=".8" exposure="1.05" touch-action="pan-y">
+    <button slot="ar-button" class="ar">Ver na minha mesa</button>
+  </model-viewer>
+  <div class="info">
+    <h2 id="name"></h2>
+    <span class="size" id="size"></span><span class="price" id="price"></span>
+    <p id="desc"></p>
+    <div class="noar" id="noar"><div id="qr"></div><div>Este aparelho não abre AR. Aponte a câmera do celular para o código e toque em <b>Ver na minha mesa</b>: o prato aparece sobre a mesa no tamanho real.</div></div>
+  </div>
+</section>
+<ul id="list"></ul>
+<p class="tip">No celular, toque em "Ver na minha mesa", mova a câmera devagar sobre a mesa até o prato aparecer. O tamanho é fixo: o que você vê é o tamanho servido. Funciona no iPhone (Quick Look) e em celulares Android com ARCore. Cardápio de exemplo; pratos e preços ilustrativos.</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const D=[
+ {id:'burger',name:'Hambúrguer da Casa',price:38.9,size:'Pão de 12 cm · 10 cm de altura',desc:'Blend de 180 g na brasa, cheddar, tomate, alface e pão brioche com gergelim.'},
+ {id:'pizza',name:'Pizza Margherita',price:52,size:'35 cm de diâmetro',desc:'Fermentação natural, tomate pelado, muçarela de búfala e manjericão.'},
+ {id:'coxinha',name:'Coxinhas de Frango',price:24.5,size:'7,5 cm cada · 3 unidades',desc:'Frango desfiado com catupiry, empanadas na panko.'},
+ {id:'sushi',name:'Combinado Quintal',price:46,size:'Tábua de 26 × 14 cm',desc:'Seis uramakis de salmão e dois niguiris com gengibre.'},
+ {id:'acai',name:'Açaí na Tigela',price:29.9,size:'Tigela de 17 cm · 500 ml',desc:'Açaí puro com banana, morango e granola da casa.'},
+ {id:'bolo',name:'Bolo de Chocolate',price:96,size:'20 cm de diâmetro · 13 cm de altura',desc:'Bolo inteiro de cacau 70% em três camadas, com ganache e cerejas.'},
+ {id:'brig',name:'Brigadeiros Gourmet',price:18,size:'3 cm cada · 5 unidades',desc:'Chocolate belga com granulado, em forminhas.'},
+ {id:'suco',name:'Suco de Laranja',price:12.5,size:'Copo de 15 cm · 400 ml',desc:'Laranja-pera espremida na hora, com gelo e limão.'},
+];
+const $=id=>document.getElementById(id),mv=$('mv');
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let cur=0;
+function show(i){
+  cur=i;const d=D[i];$('back').href='index.html#'+d.id;
+  mv.src=`models/${d.id}.glb`;mv.setAttribute('ios-src',`models/${d.id}.usdz`);
+  $('name').textContent=d.name;$('size').textContent='Tamanho real: '+d.size;$('price').textContent=brl(d.price);$('desc').textContent=d.desc;
+  $('list').innerHTML=D.map((x,j)=>`<li><button data-i="${j}" aria-current="${j===i}"><b>${x.name}</b><small>${x.size}</small></button></li>`).join('');
+  if(location.hash.slice(1)!==d.id)history.replaceState(null,'','#'+d.id);
+  if(window.QRCode){$('qr').innerHTML='';new QRCode($('qr'),{text:location.href,width:192,height:192})}
+}
+$('list').onclick=e=>{const b=e.target.closest('button[data-i]');if(b){show(+b.dataset.i);scrollTo({top:0,behavior:'smooth'})}};
+const fromHash=()=>{const i=D.findIndex(d=>d.id===location.hash.slice(1));show(i<0?0:i)};
+addEventListener('hashchange',fromHash);fromHash();
+mv.addEventListener('load',()=>{$('noar').classList.toggle('show',!mv.canActivateAR)});
+}
+</script>
+</body>
+</html>
