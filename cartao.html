@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Cardápio 3D · Cartão da mesa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c4291c;--yel:#ffc233;--ink:#1d1310}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;font:16px/1.45 Archivo,system-ui,sans-serif;color:#fff}
+h1,h2{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,a.btn{font:inherit;cursor:pointer;min-height:48px;border-radius:999px;border:0;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:0 20px;font-weight:700}
+button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+canvas#gl{position:fixed;inset:0;z-index:1}
+.top{position:fixed;z-index:3;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+.top a{background:rgba(255,255,255,.18);color:#fff;text-decoration:none;display:inline-flex;align-items:center;border-radius:999px;font-weight:700;min-height:40px;padding:0 14px;white-space:nowrap}
+.top div{line-height:1.2}
+.top b{display:block;font-size:17px}
+.top small{opacity:.9}
+.bottom{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:10px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.6))}
+#status{margin:0 14px 10px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.55);font-weight:600;text-align:center}
+#status.ok{background:rgba(31,140,70,.85)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 14px;scrollbar-width:none}
+.chips button{flex:none;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--yel)}
+#start{position:fixed;inset:0;z-index:5;background:var(--red);display:grid;place-items:center;padding:24px;overflow:auto}
+#start .box{max-width:460px;display:grid;gap:16px}
+#start h1{font-size:clamp(30px,8vw,44px)}
+#start ol{margin:0;padding-left:20px;display:grid;gap:6px}
+#start img{width:120px;height:120px;border:8px solid #fff;border-radius:6px;background:#fff}
+.go{background:var(--yel);color:var(--ink);font-size:18px}
+.ghost{background:rgba(255,255,255,.18);color:#fff}
+#err{display:none;background:rgba(0,0,0,.25);border-radius:14px;padding:12px 14px}
+#err.show{display:block}
+</style>
+</head>
+<body>
+<div id="start">
+  <div class="box">
+    <h1>Veja o prato no cartão da mesa</h1>
+    <img src="marcador/marcador.png" alt="Desenho do cartão-marcador">
+    <ol>
+      <li>Deixe o cartão da mesa deitado onde o prato ficaria.</li>
+      <li>Toque em <b>Abrir câmera</b> e permita o acesso.</li>
+      <li>Aponte para o desenho preto do cartão, a uns 40 cm.</li>
+    </ol>
+    <p id="err"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="go" id="go">Abrir câmera</button>
+      <a class="btn ghost" id="back0" href="ar.html">Voltar</a>
+    </div>
+    <small>O prato aparece no tamanho servido, centrado sobre o cartão. Funciona em qualquer celular com câmera, sem instalar nada.</small>
+  </div>
+</div>
+<header class="top">
+  <a id="back" href="ar.html">‹ Voltar</a>
+  <div><b id="name"></b><small id="size"></small></div>
+</header>
+<div class="bottom">
+  <p id="status">Aponte a câmera para o desenho do cartão</p>
+  <div class="chips" id="chips"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.8/three.js/build/ar-threex.js"></script>
+<script>
+{
+const MARKER_M=0.08; // largura do quadrado preto impresso, em metros
+const D=[
+ {id:'burger',name:'Hambúrguer da Casa',size:'Pão de 12 cm'},
+ {id:'pizza',name:'Pizza Margherita',size:'35 cm de diâmetro'},
+ {id:'coxinha',name:'Coxinhas de Frango',size:'7,5 cm cada'},
+ {id:'sushi',name:'Combinado Quintal',size:'Tábua de 26 × 14 cm'},
+ {id:'acai',name:'Açaí na Tigela',size:'Tigela de 17 cm'},
+ {id:'bolo',name:'Bolo de Chocolate',size:'20 cm de diâmetro'},
+ {id:'brig',name:'Brigadeiros Gourmet',size:'3 cm cada'},
+ {id:'suco',name:'Suco de Laranja',size:'Copo de 15 cm'},
+];
+const $=id=>document.getElementById(id);
+let cur=Math.max(0,D.findIndex(d=>d.id===location.hash.slice(1)));
+let scene,camera,renderer,src,ctx,root,holder,started=false,seen=false;
+const cache={},loader=window.THREE&&THREE.GLTFLoader?new THREE.GLTFLoader():null;
+
+function showInfo(){
+  const d=D[cur];$('name').textContent=d.name;$('size').textContent='Tamanho real: '+d.size;
+  $('back').href=$('back0').href='ar.html#'+d.id;
+  $('chips').innerHTML=D.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===cur}">${x.name}</button>`).join('');
+  if(location.hash.slice(1)!==d.id)history.replaceState(null,'','#'+d.id);
+}
+function loadDish(){
+  if(!holder)return;const id=D[cur].id;
+  const put=g=>{if(D[cur].id!==id)return;holder.clear();holder.add(g);const sz=g.userData.sz;if(sz)root.userData.shadow.scale.set(sz.x*1.25/MARKER_M,sz.z*1.25/MARKER_M,1)};
+  if(cache[id])return put(cache[id]);
+  setStatus('Carregando prato…');
+  loader.load(`models/${id}.glb`,gl=>{const g=gl.scene;g.traverse(o=>{if(o.isMesh){o.castShadow=true}});g.userData.sz=new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());cache[id]=g;put(g);setStatus(seen?'Pronto! Gire o cartão para ver por todos os lados':'Aponte a câmera para o desenho do cartão',seen)},undefined,()=>setStatus('Não foi possível carregar o prato.'));
+}
+function setStatus(t,ok){const s=$('status');s.textContent=t;s.classList.toggle('ok',!!ok)}
+function fail(msg){$('start').style.display='grid';const e=$('err');e.innerHTML=msg;e.classList.add('show')}
+
+function start(){
+  if(started)return;
+  if(!window.THREE||!window.THREEx||!loader)return fail('Não foi possível carregar os componentes de AR. Verifique a internet e tente de novo.');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    const inApp=/; wv\)|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
+    return fail(inApp?'<b>Este navegador não libera a câmera.</b> Toque nos três pontinhos e escolha <b>Abrir no Chrome</b> (ou Safari).':'Este navegador não libera a câmera. Abra no Chrome ou no Safari.');
+  }
+  started=true;$('go').textContent='Abrindo…';
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);
+  renderer.outputEncoding=THREE.sRGBEncoding;renderer.domElement.id='gl';document.body.appendChild(renderer.domElement);
+  scene=new THREE.Scene();camera=new THREE.Camera();scene.add(camera);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x886655,1.1));
+  const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(.5,1,.3);scene.add(sun);
+  src=new THREEx.ArToolkitSource({sourceType:'webcam',sourceWidth:1280,sourceHeight:960,displayWidth:innerWidth,displayHeight:innerHeight});
+  src.init(()=>{
+    src.domElement.addEventListener('canplay',()=>{
+      ctx=new THREEx.ArToolkitContext({cameraParametersUrl:'marcador/camera_para.dat',detectionMode:'mono',maxDetectionRate:30,canvasWidth:src.domElement.videoWidth,canvasHeight:src.domElement.videoHeight},{sourceWidth:src.domElement.videoWidth,sourceHeight:src.domElement.videoHeight});
+      ctx.init(()=>{camera.projectionMatrix.copy(ctx.getProjectionMatrix());resize()});
+      root=new THREE.Group();scene.add(root);
+      new THREEx.ArMarkerControls(ctx,root,{type:'pattern',patternUrl:'marcador/quintal.patt',size:1,smooth:true,smoothCount:6,smoothTolerance:.01,smoothThreshold:2});
+      holder=new THREE.Group();holder.scale.setScalar(1/MARKER_M);root.add(holder);
+      const sh=document.createElement('canvas');sh.width=sh.height=128;const c=sh.getContext('2d'),gr=c.createRadialGradient(64,64,10,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.45)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(0,0,128,128);
+      const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sh),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.renderOrder=-1;root.add(shadow);root.userData.shadow=shadow;
+      $('start').style.display='none';loadDish();resize();
+    },{once:true});
+  },err=>{started=false;$('go').textContent='Abrir câmera';
+    const n=err&&err.name||'';
+    fail(n==='NotAllowedError'?'<b>A câmera foi bloqueada.</b> Toque no cadeado ao lado do endereço, permita a <b>Câmera</b> e tente de novo.':n==='NotFoundError'?'Nenhuma câmera encontrada neste aparelho.':'Não foi possível abrir a câmera ('+(err&&err.message||n||'erro')+').')});
+  addEventListener('resize',()=>setTimeout(resize,150));
+  requestAnimationFrame(loop);
+}
+function resize(){
+  if(!src)return;src.onResizeElement();src.copyElementSizeTo(renderer.domElement);
+  if(ctx&&ctx.arController)src.copyElementSizeTo(ctx.arController.canvas);
+}
+let lastSeen=0;
+function loop(t){
+  requestAnimationFrame(loop);
+  if(!src||!src.ready||!ctx)return;
+  ctx.update(src.domElement);
+  if(root){
+    const v=root.visible;
+    if(v){lastSeen=t;if(!seen){seen=true;setStatus('Pronto! Gire o cartão para ver por todos os lados',true)}}
+    else if(seen&&t-lastSeen>1200){seen=false;setStatus('Perdi o cartão de vista. Aponte de novo para o desenho')}
+  }
+  renderer.render(scene,camera);
+}
+$('go').onclick=start;
+$('chips').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;cur=+b.dataset.i;showInfo();loadDish();b.scrollIntoView({inline:'center',block:'nearest'})};
+addEventListener('hashchange',()=>{const i=D.findIndex(d=>d.id===location.hash.slice(1));if(i>=0&&i!==cur){cur=i;showInfo();loadDish()}});
+showInfo();
+}
+</script>
+</body>
+</html>

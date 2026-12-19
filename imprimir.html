@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartão da mesa · Cardápio 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0}
+body{font:11pt/1.3 Archivo,system-ui,sans-serif;color:#1d1310;background:#ddd;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{background:#c4291c;color:#fff;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:15px}
+.bar button{font:inherit;font-weight:700;background:#ffc233;border:0;border-radius:999px;min-height:44px;padding:0 20px;cursor:pointer}
+.sheet{width:210mm;height:297mm;margin:12px auto;background:#fff;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm}
+.card{border:.2mm dashed #bbb;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.top{width:100%;background:#c4291c;color:#fff;padding:3.5mm 6mm;display:flex;justify-content:space-between;align-items:baseline}
+h1{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;font-size:15pt;line-height:1}
+.top span{font-size:9pt;font-weight:700;opacity:.9}
+.row{display:flex;gap:4mm;align-items:center;padding:4mm 6mm 0;width:100%}
+.qr{width:26mm;height:26mm;flex:none}
+.qr svg{width:100%;height:100%;display:block}
+.steps{font-size:9pt;line-height:1.35}
+.steps b{display:block;font-size:10.5pt}
+.mk{margin-top:6mm;width:80mm;height:80mm;flex:none}
+.mk img{width:80mm;height:80mm;display:block}
+.hint{margin-top:3mm;font-size:8.5pt;font-weight:700;text-align:center;color:#6d5a52}
+@media print{body{background:#fff}.bar{display:none}.sheet{margin:0}}
+</style>
+</head>
+<body>
+<div class="bar"><button onclick="print()">Imprimir</button><span>Imprima em A4 com escala <b>100% / tamanho real</b> (sem "ajustar à página"). O quadrado preto deve medir 8 cm. Corte nas linhas tracejadas.</span></div>
+<div class="sheet" id="sheet"></div>
+<template id="tpl">
+  <div class="card">
+    <div class="top"><h1>Quintal Brasa</h1><span>Cardápio 3D</span></div>
+    <div class="row">
+      <div class="qr">QR</div>
+      <div class="steps"><b>1. Escaneie o cardápio</b>Escolha o prato e toque em <strong>Ver na minha mesa</strong>.<br><b>2. Aponte para o desenho</b>Deixe este cartão deitado onde o prato ficaria.</div>
+    </div>
+    <div class="mk"><img src="marcador/marcador.svg" alt="Marcador"></div>
+    <p class="hint">Não cubra nem dobre o quadrado preto</p>
+  </div>
+</template>
+<script>
+{
+fetch('marcador/qr-cardapio.svg').then(r=>r.text()).then(svg=>{
+  const t=document.getElementById('tpl').innerHTML.replace('<div class="qr">QR</div>','<div class="qr">'+svg.replace(/width="[^"]*" height="[^"]*"/,'')+'</div>');
+  document.getElementById('sheet').innerHTML=t.repeat(4);
+});
+}
+</script>
+</body>
+</html>

@@ -33,6 +33,7 @@ model-viewer{width:100%;height:min(56vh,520px);--poster-color:transparent;backgr
 .andr{margin-top:14px;background:rgba(0,0,0,.2);border-radius:16px;padding:14px;display:grid;gap:10px}
 .andr[hidden]{display:none}.andr p{margin:0}.andr small{opacity:.9;font-size:14px;line-height:1.4}
 .sv{background:#fff;color:var(--ink);font-weight:700;padding:0 20px;justify-self:start}
+.sv.main{background:var(--yel);font-size:17px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #qr{background:#fff;padding:6px;border-radius:8px;flex:none}
 #qr img,#qr canvas{display:block;width:96px;height:96px}
 ul{list-style:none;margin:0 auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:1000px}
@@ -55,15 +56,15 @@ ul b{font-size:16px}ul small{color:var(--mute)}
     <span class="size" id="size"></span><span class="price" id="price"></span>
     <p id="desc"></p>
     <div class="andr" id="andr" hidden>
-      <p id="andrMsg">Se a câmera não abrir com o botão acima, use este:</p>
-      <a class="btn sv" id="sv">Abrir câmera pelo Google</a>
-      <small>Precisa do Chrome e do app <b>Google Play Services para RA</b> (grátis na Play Store). Se você abriu o link pelo Instagram, Facebook ou outro app, toque nos três pontinhos e escolha <b>Abrir no Chrome</b>.</small>
+      <p id="andrMsg">A câmera não abriu? Use o cartão da mesa:</p>
+      <a class="btn sv" id="sv" href="cartao.html">Usar o cartão da mesa</a>
+      <small>Funciona em qualquer celular com câmera: aponte para o desenho preto do cartão e o prato aparece sobre ele, no tamanho servido. Se você abriu o link pelo Instagram, Facebook ou outro app, toque nos três pontinhos e escolha <b>Abrir no Chrome</b>.</small>
     </div>
     <div class="noar" id="noar"><div id="qr"></div><div>Este aparelho não abre AR. Aponte a câmera do celular para o código e toque em <b>Ver na minha mesa</b>: o prato aparece sobre a mesa no tamanho real.</div></div>
   </div>
 </section>
 <ul id="list"></ul>
-<p class="tip">No celular, toque em "Ver na minha mesa", mova a câmera devagar sobre a mesa até o prato aparecer. O tamanho é fixo: o que você vê é o tamanho servido. Funciona no iPhone (Quick Look) e em celulares Android com ARCore. Cardápio de exemplo; pratos e preços ilustrativos.</p>
+<p class="tip">No celular, toque em "Ver na minha mesa", mova a câmera devagar sobre a mesa até o prato aparecer. O tamanho é fixo: o que você vê é o tamanho servido. Funciona no iPhone (Quick Look) e em celulares Android com ARCore; nos demais, use o cartão da mesa. Cardápio de exemplo; pratos e preços ilustrativos.</p>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -88,16 +89,18 @@ function show(i){
   $('list').innerHTML=D.map((x,j)=>`<li><button data-i="${j}" aria-current="${j===i}"><b>${x.name}</b><small>${x.size}</small></button></li>`).join('');
   if(location.hash.slice(1)!==d.id)history.replaceState(null,'','#'+d.id);
   const abs=new URL(`models/${d.id}.glb`,location.href).href;
-  $('sv').href=`intent://arvr.google.com/scene-viewer/1.2?file=${encodeURIComponent(abs)}&mode=ar_only&resizable=false&title=${encodeURIComponent(d.name)}#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.google.ar.core')};end;`;
+  $('sv').href='cartao.html#'+d.id;
   if(window.QRCode){$('qr').innerHTML='';new QRCode($('qr'),{text:location.href,width:192,height:192})}
 }
 $('list').onclick=e=>{const b=e.target.closest('button[data-i]');if(b){show(+b.dataset.i);scrollTo({top:0,behavior:'smooth'})}};
 const fromHash=()=>{const i=D.findIndex(d=>d.id===location.hash.slice(1));show(i<0?0:i)};
 addEventListener('hashchange',fromHash);fromHash();
-const UA=navigator.userAgent,android=/Android/i.test(UA),inApp=/; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp/i.test(UA);
-if(android){$('andr').hidden=false;if(inApp)$('andrMsg').innerHTML='<b>Você abriu pelo navegador de outro app, que não libera a câmera.</b> Abra no Chrome ou tente o botão abaixo:'}
-mv.addEventListener('load',()=>{$('noar').classList.toggle('show',!mv.canActivateAR&&!android)});
-mv.addEventListener('ar-status',e=>{if(e.detail.status==='failed'){$('andr').hidden=false;$('andrMsg').innerHTML='<b>A câmera não abriu por esse caminho.</b> Tente este:'}});
+const UA=navigator.userAgent,android=/Android/i.test(UA),ios=/iPhone|iPad|iPod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),inApp=/; wv\)|FBAN|FBAV|Instagram|Line\//i.test(UA);
+if(android||ios){$('andr').hidden=false;if(inApp)$('andrMsg').innerHTML='<b>Você abriu pelo navegador de outro app, que costuma bloquear a câmera.</b> Abra no Chrome ou no Safari, ou tente o cartão da mesa:'}
+// Android sem ARCore: o Chrome responde que não suporta AR imersiva. Aí o cartão vira o caminho principal.
+if(android&&navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-ar').then(ok=>{if(!ok){mv.removeAttribute('ar');$('sv').classList.add('main');$('sv').textContent='Ver na minha mesa (cartão)';$('andrMsg').innerHTML='Seu celular não tem a AR do Google, mas funciona com o <b>cartão da mesa</b>:'}}).catch(()=>{})}
+mv.addEventListener('load',()=>{$('noar').classList.toggle('show',!mv.canActivateAR&&!android&&!ios)});
+mv.addEventListener('ar-status',e=>{if(e.detail.status==='failed'){$('andr').hidden=false;$('andrMsg').innerHTML='<b>A câmera não abriu por esse caminho.</b> Use o cartão da mesa:'}});
 }
 </script>
 </body>
