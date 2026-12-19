@@ -124,7 +124,7 @@ function start(){
     const setup=()=>{if(ctx||!src.domElement.videoWidth)return;
       const vw=src.domElement.videoWidth,vh=src.domElement.videoHeight;vdim=vw+'x'+vh;
       ctx=new THREEx.ArToolkitContext({cameraParametersUrl:camParam(vw,vh),detectionMode:'mono',maxDetectionRate:30,canvasWidth:src.domElement.videoWidth,canvasHeight:src.domElement.videoHeight},{sourceWidth:src.domElement.videoWidth,sourceHeight:src.domElement.videoHeight});
-      ctx.init(()=>{camera.projectionMatrix.copy(ctx.getProjectionMatrix());resize()});
+      ctx.init(()=>{camera.projectionMatrix.copy(ctx.getProjectionMatrix());try{ctx.arController.setThresholdMode(2)}catch(e){} /* limite automático (Otsu): reconhece impressão cinza e qualquer luz */resize()});
       root=new THREE.Group();scene.add(root);
       new THREEx.ArMarkerControls(ctx,root,{type:'pattern',patternUrl:'marcador/quintal.patt',size:1,smooth:true,smoothCount:6,smoothTolerance:.01,smoothThreshold:2});
       holder=new THREE.Group();holder.scale.setScalar(1/MARKER_M);root.add(holder);
