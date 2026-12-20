@@ -113,6 +113,8 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);max-width
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script>
 {
 const DISHES=[
@@ -124,6 +126,7 @@ const DISHES=[
  {id:'bolo',size:'20 cm de diâmetro',cat:'Sobremesas',name:'Bolo de Chocolate',price:96,desc:'Bolo inteiro de cacau 70% em três camadas, com ganache e cerejas.',s:.0735,tags:['Serve 10'],col:'#5a2f1d'},
  {id:'brig',size:'3 cm cada',cat:'Sobremesas',name:'Brigadeiros Gourmet',price:18,desc:'Cinco brigadeiros de chocolate belga com granulado, em forminhas.',s:.0375,tags:['5 unidades'],col:'#3e2116'},
  {id:'suco',size:'Copo de 15 cm',cat:'Bebidas',name:'Suco de Laranja',price:12.5,desc:'Laranja-pera espremida na hora, com gelo e uma rodela de limão.',s:.0652,tags:['400 ml','Sem açúcar'],col:'#f39c12'},
+ {id:'copo',glb:true,size:'14,5 cm de altura',cat:'Bebidas',name:'Copo de Inox',price:39.9,desc:'Copo de aço inox com pintura cinza brilhante por fora, interior escovado e borda enrolada. Mantém a bebida gelada por mais tempo.',s:.0652,tags:['Produto real','Inox'],col:'#9aa5ab'},
 ];
 window.CARDAPIO={DISHES,get B(){return B}};
 const AR_URL='ar.html';
@@ -231,8 +234,20 @@ const B={
 
 function build(i){
   if(!scene)return;
-  if(dish){stand.remove(dish);dish.traverse(o=>{o.geometry&&o.geometry.dispose()})}
-  seed=7;dish=B[DISHES[i].id]();dish.position.y=.12;stand.add(dish);appear=0;
+  if(dish){stand.remove(dish);if(!dish.userData.glb)dish.traverse(o=>{o.geometry&&o.geometry.dispose()})}
+  const d=DISHES[i];
+  if(d.glb){dish=new THREE.Group();dish.userData.glb=true;dish.position.y=.12;stand.add(dish);appear=0;loadGLB(d,dish);return}
+  seed=7;dish=B[d.id]();dish.position.y=.12;stand.add(dish);appear=0;
+}
+// Produtos com modelo pronto (.glb em metros, escaneado ou modelado): mesmo arquivo usado na AR
+const glbCache={};let envTex=null;
+function loadGLB(d,into){
+  const put=src=>{if(dish!==into)return;const g=src.clone();g.scale.setScalar(1/d.s);into.add(g)};
+  if(glbCache[d.id])return put(glbCache[d.id]);
+  if(!THREE.GLTFLoader)return;
+  new THREE.GLTFLoader().load(`models/${d.id}.glb`,gl=>{const g=gl.scene;
+    g.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const m=o.material;if(m.color)m.color.convertLinearToSRGB();if(envTex){m.envMap=envTex;m.envMapIntensity=1}m.needsUpdate=true}});
+    glbCache[d.id]=g;put(g)});
 }
 function init3D(){
   if(!window.THREE){$('loading').textContent='Não foi possível carregar o 3D.';return}
@@ -243,6 +258,7 @@ function init3D(){
   scene=new THREE.Scene();
   cam=new THREE.PerspectiveCamera(32,1,.1,100);
   scene.add(new THREE.HemisphereLight(0xfff4e6,0x7a2a20,.9));
+  if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(ren);envTex=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
   const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});scene.add(sun);
   const rim=new THREE.DirectionalLight(0xffc233,.5);rim.position.set(-5,3,-4);scene.add(rim);
