@@ -1,0 +1,123 @@
+{
+  "loja": {
+    "nome": "Quintal Brasa",
+    "subtitulo": "Cardápio 3D · gire o prato antes de pedir",
+    "whatsapp": "",
+    "aviso": "Cardápio de exemplo: restaurante, pratos e preços são ilustrativos."
+  },
+  "produtos": [
+    {
+      "id": "burger",
+      "nome": "Hambúrguer da Casa",
+      "categoria": "Lanches",
+      "preco": 38.9,
+      "descricao": "Blend de 180 g na brasa, cheddar derretido, tomate, alface e pão brioche com gergelim.",
+      "tamanho": "Pão de 12 cm · 10 cm de altura",
+      "etiquetas": [
+        "180 g",
+        "Mais pedido"
+      ],
+      "cor": "#e08a2c"
+    },
+    {
+      "id": "pizza",
+      "nome": "Pizza Margherita",
+      "categoria": "Lanches",
+      "preco": 52.0,
+      "descricao": "Massa de fermentação natural, molho de tomate pelado, muçarela de búfala e manjericão fresco.",
+      "tamanho": "35 cm de diâmetro",
+      "etiquetas": [
+        "8 fatias",
+        "Vegetariana"
+      ],
+      "cor": "#d8452e"
+    },
+    {
+      "id": "coxinha",
+      "nome": "Coxinhas de Frango",
+      "categoria": "Petiscos",
+      "preco": 24.5,
+      "descricao": "Três coxinhas crocantes de frango desfiado com catupiry, empanadas na farinha panko.",
+      "tamanho": "7,5 cm cada · 3 unidades",
+      "etiquetas": [
+        "3 unidades"
+      ],
+      "cor": "#d9952f"
+    },
+    {
+      "id": "sushi",
+      "nome": "Combinado Quintal",
+      "categoria": "Petiscos",
+      "preco": 46.0,
+      "descricao": "Seis uramakis de salmão e dois niguiris, servidos na tábua com gengibre.",
+      "tamanho": "Tábua de 26 × 14 cm",
+      "etiquetas": [
+        "8 peças"
+      ],
+      "cor": "#f08a5d"
+    },
+    {
+      "id": "acai",
+      "nome": "Açaí na Tigela",
+      "categoria": "Sobremesas",
+      "preco": 29.9,
+      "descricao": "Açaí batido puro com banana, morango e granola da casa.",
+      "tamanho": "Tigela de 17 cm · 500 ml",
+      "etiquetas": [
+        "500 ml",
+        "Vegano"
+      ],
+      "cor": "#5b2a6e"
+    },
+    {
+      "id": "bolo",
+      "nome": "Bolo de Chocolate",
+      "categoria": "Sobremesas",
+      "preco": 96.0,
+      "descricao": "Bolo inteiro de cacau 70% em três camadas, com ganache e cerejas.",
+      "tamanho": "20 cm de diâmetro · 13 cm de altura",
+      "etiquetas": [
+        "Serve 10"
+      ],
+      "cor": "#5a2f1d"
+    },
+    {
+      "id": "brig",
+      "nome": "Brigadeiros Gourmet",
+      "categoria": "Sobremesas",
+      "preco": 18.0,
+      "descricao": "Cinco brigadeiros de chocolate belga com granulado, em forminhas.",
+      "tamanho": "3 cm cada · 5 unidades",
+      "etiquetas": [
+        "5 unidades"
+      ],
+      "cor": "#3e2116"
+    },
+    {
+      "id": "suco",
+      "nome": "Suco de Laranja",
+      "categoria": "Bebidas",
+      "preco": 12.5,
+      "descricao": "Laranja-pera espremida na hora, com gelo e uma rodela de limão.",
+      "tamanho": "Copo de 15 cm · 400 ml",
+      "etiquetas": [
+        "400 ml",
+        "Sem açúcar"
+      ],
+      "cor": "#f39c12"
+    },
+    {
+      "id": "copo",
+      "nome": "Copo de Inox",
+      "categoria": "Bebidas",
+      "preco": 39.9,
+      "descricao": "Copo de aço inox com pintura cinza brilhante por fora, interior escovado e borda enrolada. Mantém a bebida gelada por mais tempo.",
+      "tamanho": "14,5 cm de altura · boca de 8,5 cm",
+      "etiquetas": [
+        "Produto real",
+        "Inox"
+      ],
+      "cor": "#9aa5ab"
+    }
+  ]
+}

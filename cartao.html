@@ -49,13 +49,13 @@ canvas#gl{position:fixed;inset:0;z-index:1}
     <p id="err"></p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="go" id="go">Abrir câmera</button>
-      <a class="btn ghost" id="back0" href="ar.html">Voltar</a>
+      <a class="btn ghost" id="back0" href="index.html">Voltar ao cardápio</a>
     </div>
     <small>O prato aparece no tamanho servido, centrado sobre o cartão. Funciona em qualquer celular com câmera, sem instalar nada.</small>
   </div>
 </div>
 <header class="top">
-  <a id="back" href="ar.html">‹ Voltar</a>
+  <a id="back" href="index.html">‹ Cardápio</a>
   <div><b id="name"></b><small id="size"></small></div>
 </header>
 <div class="bottom">
@@ -70,18 +70,9 @@ canvas#gl{position:fixed;inset:0;z-index:1}
 <script>
 {
 const MARKER_M=0.08; // largura do quadrado preto impresso, em metros
-const D=[
- {id:'burger',name:'Hambúrguer da Casa',size:'Pão de 12 cm'},
- {id:'pizza',name:'Pizza Margherita',size:'35 cm de diâmetro'},
- {id:'coxinha',name:'Coxinhas de Frango',size:'7,5 cm cada'},
- {id:'sushi',name:'Combinado Quintal',size:'Tábua de 26 × 14 cm'},
- {id:'acai',name:'Açaí na Tigela',size:'Tigela de 17 cm'},
- {id:'bolo',name:'Bolo de Chocolate',size:'20 cm de diâmetro'},
- {id:'brig',name:'Brigadeiros Gourmet',size:'3 cm cada'},
- {id:'suco',name:'Suco de Laranja',size:'Copo de 15 cm'},
- {id:'copo',name:'Copo de Inox',size:'14,5 cm de altura'},
-];
+let D=[{id:location.hash.slice(1)||'',name:'',size:''}]; // preenchido por produtos.json
 const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let cur=Math.max(0,D.findIndex(d=>d.id===location.hash.slice(1)));
 let scene,camera,renderer,src,ctx,root,rootP,holder,started=false,seen=false,vdim='';
 // Calibração gerada no tamanho exato do vídeo deste celular (evita deformar quando a câmera é 16:9, 4:3, em pé ou deitada)
@@ -90,9 +81,9 @@ function camParam(w,h){const f=0.9*Math.max(w,h),b=new ArrayBuffer(176),dv=new D
 const cache={},loader=window.THREE&&THREE.GLTFLoader?new THREE.GLTFLoader():null;
 
 function showInfo(){
-  const d=D[cur];$('name').textContent=d.name;$('size').textContent='Tamanho real: '+d.size;
-  $('back').href=$('back0').href='ar.html#'+d.id;
-  $('chips').innerHTML=D.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===cur}">${x.name}</button>`).join('');
+  const d=D[cur];$('name').textContent=d.name;$('size').textContent=d.size?'Tamanho real: '+d.size:'';
+  $('back').href=$('back0').href='index.html#'+encodeURIComponent(d.id);
+  $('chips').innerHTML=D.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===cur}">${esc(x.name)}</button>`).join('');
   if(location.hash.slice(1)!==d.id)history.replaceState(null,'','#'+d.id);
 }
 function loadDish(){
@@ -100,7 +91,7 @@ function loadDish(){
   const put=g=>{if(D[cur].id!==id)return;holder.clear();holder.add(g);const sz=g.userData.sz;if(sz)root.userData.shadow.scale.set(sz.x*1.25/MARKER_M,sz.z*1.25/MARKER_M,1)};
   if(cache[id])return put(cache[id]);
   setStatus('Carregando prato…');
-  loader.load(`models/${id}.glb`,gl=>{const g=gl.scene;g.traverse(o=>{if(o.isMesh){o.castShadow=true}});g.userData.sz=new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());cache[id]=g;put(g);setStatus(seen?'Pronto! Gire o cartão para ver por todos os lados':'Aponte a câmera para o quadrado preto do cartão',seen)},undefined,()=>setStatus('Não foi possível carregar o prato.'));
+  loader.load(`models/${encodeURIComponent(id)}.glb`,gl=>{const g=gl.scene;g.traverse(o=>{if(o.isMesh){o.castShadow=true}});g.userData.sz=new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());cache[id]=g;put(g);setStatus(seen?'Pronto! Gire o cartão para ver por todos os lados':'Aponte a câmera para o quadrado preto do cartão',seen)},undefined,()=>setStatus('Não foi possível carregar o prato.'));
 }
 function setStatus(t,ok){const s=$('status');s.textContent=t;s.classList.toggle('ok',!!ok)}
 function fail(msg){$('start').style.display='grid';const e=$('err');e.innerHTML=msg;e.classList.add('show')}
@@ -169,6 +160,14 @@ $('go').onclick=start;
 $('chips').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;cur=+b.dataset.i;showInfo();loadDish();b.scrollIntoView({inline:'center',block:'nearest'})};
 addEventListener('hashchange',()=>{const i=D.findIndex(d=>d.id===location.hash.slice(1));if(i>=0&&i!==cur){cur=i;showInfo();loadDish()}});
 showInfo();
+// Lista de produtos vem do mesmo produtos.json do cardápio
+fetch('produtos.json').then(r=>r.json()).then(d=>{
+  const L=(d.produtos||[]).filter(p=>p&&p.id&&p.nome).map(p=>({id:p.id,name:p.nome,size:p.tamanho||''}));
+  if(L.length){D=L;cur=Math.max(0,D.findIndex(x=>x.id===location.hash.slice(1)));showInfo();loadDish()}
+}).catch(()=>{});
+// Veio do botão "Ver na minha mesa" do cardápio: abre a câmera direto, sem a tela de instruções
+let auto=false;try{auto=sessionStorage.getItem('cardapio3d-auto')==='1';sessionStorage.removeItem('cardapio3d-auto')}catch{}
+if(auto){$('go').textContent='Abrindo câmera…';start()}
 }
 </script>
 </body>
